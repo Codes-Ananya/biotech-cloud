@@ -76,6 +76,7 @@ document.getElementById("search-button").addEventListener("click", function () {
     })
         .then((response) => response.json())
         .then((data) => {
+            // console.log("Received Data from API:", data);  // Add this line
             const resultsDiv = document.getElementById("results");
             resultsDiv.innerHTML = "";
 
@@ -118,9 +119,9 @@ document.getElementById("search-button").addEventListener("click", function () {
                 proteinData.forEach((row) => {
                     const tr = document.createElement("tr");
                     tr.innerHTML = `
-                        <td style="border: 1px solid #ccc; padding: 5px;">${row.Pos}</td>
-                        <td style="border: 1px solid #ccc; padding: 5px;">${row.RES}</td>
-                        <td style="border: 1px solid #ccc; padding: 5px;">${row.IUPRED2}</td>
+                        <td style="border: 1px solid #ccc; padding: 5px;">${row[0]}</td>  <!-- POS -->
+                        <td style="border: 1px solid #ccc; padding: 5px;">${row[1]}</td>  <!-- RES -->
+                        <td style="border: 1px solid #ccc; padding: 5px;">${row[2]}</td>  <!-- IUPRED2 -->
                     `;
                     tbody.appendChild(tr);
                 });
@@ -160,9 +161,8 @@ document.getElementById("search-button").addEventListener("click", function () {
                 transmembraneData.forEach((row) => {
                     const tr = document.createElement("tr");
                     tr.innerHTML = `
-                        <td style="border: 1px solid #ccc; padding: 5px;">${row.lower_bound}</td>
-                        <td style="border: 1px solid #ccc; padding: 5px;">${row.upper_bound}</td>
-                    `;
+                        <td style="border: 1px solid #ccc; padding: 5px;">${row[0]}</td>  
+                        <td style="border: 1px solid #ccc; padding: 5px;">${row[1]}</td>                      `;
                     transTbody.appendChild(tr);
                 });
                 addBandedRows(transTable);
@@ -196,8 +196,8 @@ document.getElementById("search-button").addEventListener("click", function () {
                 bindingSiteData.forEach((row) => {
                     const tr = document.createElement("tr");
                     tr.innerHTML = `
-                        <td style="border: 1px solid #ccc; padding: 5px;">${row.lower_bound}</td>
-                        <td style="border: 1px solid #ccc; padding: 5px;">${row.upper_bound}</td>
+                        <td style="border: 1px solid #ccc; padding: 5px;">${row[0]}</td>  
+                        <td style="border: 1px solid #ccc; padding: 5px;">${row[1]}</td> 
                     `;
                     bindTbody.appendChild(tr);
                 });

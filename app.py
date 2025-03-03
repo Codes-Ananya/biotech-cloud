@@ -1,7 +1,8 @@
 from flask import Flask, request, jsonify, render_template
 from db_util import get_connection
 from uniprot_handler import fetch_uniprot_data
-
+import psycopg2.extras  # Import DictCursor for PostgreSQL
+import os
 
 # Initialize Flask application
 app = Flask(__name__)
@@ -23,10 +24,11 @@ def search_suggestions():
 
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT Entry, `Protein names` FROM proteome_data WHERE Entry LIKE %s LIMIT 15", (f"{query}%",))
+    
+    cursor.execute('SELECT "entry", "protein_names" FROM proteome_data WHERE "entry" LIKE %s order by entry LIMIT 15', (f"{query}%",))
     results = cursor.fetchall()
+    
     conn.close()
-
     return jsonify(results)
 
 @app.route("/search_results", methods=["POST"])
@@ -36,42 +38,47 @@ def search_results():
     threshold = float(data["threshold"])
     limit_bound = data.get("limit_bound", False)
 
-    conn = get_connection()
-    cursor = conn.cursor(dictionary=True)
+    print(f"Received Query: {query}, Threshold: {threshold}, Limit Bound: {limit_bound}")  # Debugging
 
-    # Fetch data from protein_data table
+    conn = get_connection()
+    cursor = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)  # Use DictCursor for PostgreSQL
+
     if limit_bound:
-        cursor.execute("""
-            SELECT p.Pos, p.RES, p.IUPRED2
+        sql_query = """
+            SELECT p."pos" AS pos , p."res" AS res , p."iupred2" as iupred2
             FROM protein_data p
             JOIN proteome_parser pp
-            ON p.Protein = pp.protein_name
-            WHERE p.Protein = %s AND p.IUPRED2 >= %s
-              AND p.Pos BETWEEN pp.lower_bound AND pp.upper_bound
-            order by p.Pos
-        """, (query, threshold))
+            ON p."protein" = pp."protein_name"
+            WHERE p."protein" = %s AND p."iupred2" >= %s
+              AND p."pos" BETWEEN pp."lower_bound" AND pp."upper_bound"
+            ORDER BY p."pos"
+        """
+        print(f"Executing SQL with Limit Bound:\n{sql_query}")  # Debugging
+        cursor.execute(sql_query, (query, threshold))
     else:
-        cursor.execute("""
-            SELECT Pos, RES, IUPRED2
+        sql_query = """
+            SELECT "pos" AS pos , "res" AS res , "iupred2" as iupred2
             FROM protein_data
-            WHERE Protein = %s AND IUPRED2 >= %s
-        """, (query, threshold))
-        
+            WHERE "protein" = %s AND "iupred2" >= %s
+        """
+        print(f"Executing SQL without Limit Bound:\n{sql_query}")  # Debugging
+        cursor.execute(sql_query, (query, threshold))
+
     protein_data = cursor.fetchall()
 
-    # Fetch data for Transmembrane
+    print("Protein Data from DB:", protein_data)  # Debugging output in Flask console
+
     cursor.execute("""
-        SELECT lower_bound, upper_bound
+        SELECT "lower_bound", "upper_bound"
         FROM proteome_parser
-        WHERE protein_name = %s AND parsed_value = 'Amino Acid Position'
+        WHERE "protein_name" = %s AND "parsed_value" = 'Amino Acid Position'
     """, (query,))
     transmembrane_data = cursor.fetchall()
 
-    # Fetch data for Binding Site
     cursor.execute("""
-        SELECT lower_bound, upper_bound
+        SELECT "lower_bound", "upper_bound"
         FROM proteome_parser
-        WHERE protein_name = %s AND parsed_value = 'BINDING Amino Acid Position'
+        WHERE "protein_name" = %s AND "parsed_value" = 'BINDING Amino Acid Position'
     """, (query,))
     binding_site_data = cursor.fetchall()
 
@@ -94,4 +101,5 @@ def fetch_uniprot_entries():
 
 # Run the application
 if __name__ == "__main__":
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 10000))  # Default to 10000 for local testing
+    app.run(host="0.0.0.0", port=port, debug=True)

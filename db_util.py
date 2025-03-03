@@ -1,9 +1,9 @@
-import mysql.connector
+import psycopg2
 from config.local_config import config
 
 def get_connection():
     try:
-        conn = mysql.connector.connect(
+        conn = psycopg2.connect(
             host=config["host"],
             port=config["port"],
             user=config["user"],
@@ -12,5 +12,5 @@ def get_connection():
         )
         return conn
     except Exception as e:
-        print("Error connecting to database:", e)
+        print("Error connecting to PostgreSQL database:", e)
         return None
