@@ -1,7 +1,11 @@
+"""Database connection settings supplied through environment variables."""
+
+import os
+
 config = {
-    "host": "dpg-cuu5snij1k6c738j4lk0-a.oregon-postgres.render.com",
-    "port": 5432,
-    "user": "proteomedb_hqm2_user",
-    "password": "ccYNy7uJXVA5eqzwbQNK05sNlbbOerIR",
-    "database": "proteomedb_hqm2"
+    "host": os.environ.get("PROTEOME_DB_HOST", "localhost"),
+    "port": int(os.environ.get("PROTEOME_DB_PORT", "5432")),
+    "user": os.environ.get("PROTEOME_DB_USER", ""),
+    "password": os.environ.get("PROTEOME_DB_PASSWORD", ""),
+    "database": os.environ.get("PROTEOME_DB_NAME", ""),
 }
